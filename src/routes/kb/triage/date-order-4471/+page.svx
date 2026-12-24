@@ -1,0 +1,63 @@
+---
+layout: runbook
+title: '#4471 · When 7 April becomes 4 July'
+owner: support desk
+status: draft
+reviewed: 2026-12-24
+signature: "Michael Wiltfong"
+---
+
+<script>
+  import CauseTable from '#lib/kb/CauseTable.svelte';
+  import RenderStamp from '#lib/kb/RenderStamp.svelte';
+</script>
+
+A customer booked **7 April** and received an invite for **4 July**. Two different
+mistakes can produce that invite. Ask what the customer typed and what date format
+the field showed. Check the tenant's locale, booking form version and report channel.
+
+## Which ticket fits?
+
+### The customer entered the date in local order
+
+For a day-first tenant, `07/04/2026` means 7 April. The shared parser reads the
+month first and saves 4 July. This affects app and email reports as well as
+`booking-v2` form reports. The v2 hint correctly shows `DD/MM/YYYY` for these tenants.
+
+[Issue 1 · Shared date parser](https://github.com/mwiltfo1/mega-s01e03-run-2/issues/1)
+covers this case. The parser should use the tenant's date order. Check that the
+saved booking, invite and reminder all show the intended date.
+
+### The customer followed the booking-v3 hint
+
+The field shows `MM/DD/YYYY`. To book 7 April, the customer follows that hint
+and types `04/07/2026`. The form reads the day first for this tenant and saves
+4 July. Every hint report came through the form, across tenants using `de-DE`,
+`es-ES` and `pt-PT`.
+
+[Issue 2 · Booking-v3 date hint](https://github.com/mwiltfo1/mega-s01e03-run-2/issues/2)
+covers this case. Generate the hint from the same locale setting the form uses
+to read the date. Verify that following the hint books 7 April in both day-first
+and month-first locales.
+
+## Before merging a report
+
+[Decision 0001](/kb/decisions/0001-dedupe-by-subject) lets the desk merge reports
+with matching subjects. In [incident #4471](/kb/incidents/4471), the same tenant
+sent two reports titled “Wrong day on the invite”. The form report traced to the
+hint. The app report traced to the parser.
+
+Use the [duplicate explorer](/kb/triage/dedupe) to compare the causes before
+merging. If the channel or form version is unclear, ask for it first.
+
+## What the desk counted
+
+The table shows the **4 October 2026 export**, before the hint had its own
+ticket. It counts each report ID once. The **reports** column groups cases by
+cause. The **tagged as** column shows the desk's initial guesses.
+
+<div role="region" aria-label="Reports by cause" style="overflow-x: auto">
+  <CauseTable ticket={4471} />
+</div>
+
+<RenderStamp {signature} />
